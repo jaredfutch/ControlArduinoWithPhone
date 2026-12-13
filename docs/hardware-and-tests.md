@@ -10,3 +10,7 @@
 8. Run the host logic test listed in README and compile using Arduino IDE or arduino-cli for arduino:avr:uno. SoftwareSerial transmission can briefly delay the cooperative scheduler; measure audible jitter on hardware. There is no claim of verified hardware compatibility.
 
 The original physical circuit and exact speaker/sensor are unknown; this pin map is a proposed reconstruction. No mains loads, high-current LED strips without a driver, or direct low-impedance speaker connection.
+
+## Optional original-style ultrasonic test
+
+Set USE_SONAR=true, wire compatible sensor TRIG to D6, ECHO to D7 and power to its rated supply with common ground. For a 5 V Uno/classic Nano, a typical 5 V HC-SR04 echo is compatible; other boards may require level shifting. Check that the system does not trigger with no echo, starts at approximately 20 cm, holds near through 25 cm, and requires a new approach after leaving the detection zone. The bounded pulseIn wait may delay terminal processing and LED envelope updates by up to approximately 25 ms per 100 ms poll; hardware tone continues independently. Test the actual module and distance calibration.

@@ -15,4 +15,7 @@ int main(){
   assert(!motionTrigger(true,true,true,false,false,true,30000,20000,15000));
   assert(motionTrigger(true,true,true,false,false,true,35000,20000,15000));
   assert(motionTrigger(true,true,true,false,false,true,10000,UINT32_MAX-6000,15000));
+  assert(!proximityNear(0,false));assert(!proximityNear(0,true));
+  assert(proximityNear(1160,false));assert(!proximityNear(1161,false));
+  assert(proximityNear(1300,true));assert(!proximityNear(1451,true));
 }

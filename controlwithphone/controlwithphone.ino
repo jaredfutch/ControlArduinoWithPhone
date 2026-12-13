@@ -4,7 +4,12 @@
 
 // Arduino Uno R3 / classic Nano (ATmega328P), HC-05 SPP.
 constexpr uint8_t BT_RX=10, BT_TX=11, SPEAKER=8, MUSIC_LED=5, STATUS_LED=13, PIR=2;
-constexpr uint32_t WARMUP_MS=30000, COOLDOWN_MS=15000;
+// Set true for the original-style ultrasonic proximity sensor (e.g. HC-SR04).
+constexpr bool USE_SONAR = false;
+constexpr uint8_t SONAR_TRIG=6, SONAR_ECHO=7;
+constexpr uint32_t WARMUP_MS=USE_SONAR?1000:30000, COOLDOWN_MS=15000;
+uint32_t lastSonar=0;
+bool sonarNear=false;
 SoftwareSerial BT(BT_RX, BT_TX);
 bool autoMode=true, previousMotion=false, motionSeen=false, manualLed=false, lights=true;
 bool playing=false, sounding=false;
@@ -61,6 +66,7 @@ void printStatus(Stream& out) {
   out.print(F(" playing="));out.print(playing);
   out.print(F(" mode="));out.print(autoMode?F("AUTO"):F("MANUAL"));
   out.print(F(" lights="));out.print(lights);
+  out.print(F(" sensor="));out.print(USE_SONAR?F("SONAR"):F("PIR"));
   out.print(F(" brightness="));out.println(brightness);
 }
 void status(){printStatus(BT);printStatus(Serial);}
@@ -83,17 +89,29 @@ void command(char c) {
     default:report(F("Unknown command. Send ? for menu."));break;
   }
 }
+bool readMotion(uint32_t now) {
+  if(!USE_SONAR)return digitalRead(PIR)==HIGH;
+  if(uint32_t(now-lastSonar)<100)return sonarNear;
+  lastSonar=now;
+  digitalWrite(SONAR_TRIG,LOW);delayMicroseconds(2);
+  digitalWrite(SONAR_TRIG,HIGH);delayMicroseconds(10);digitalWrite(SONAR_TRIG,LOW);
+  // Bounded echo wait: maximum 25 ms; no echo is treated as not near.
+  unsigned long us=pulseIn(SONAR_ECHO,HIGH,25000UL);
+  sonarNear=proximityNear(us,sonarNear);
+  return sonarNear;
+}
 void setup(){
   pinMode(SPEAKER,OUTPUT);pinMode(MUSIC_LED,OUTPUT);pinMode(STATUS_LED,OUTPUT);pinMode(PIR,INPUT);
+  if(USE_SONAR){pinMode(SONAR_TRIG,OUTPUT);digitalWrite(SONAR_TRIG,LOW);pinMode(SONAR_ECHO,INPUT);}
   stopSong();Serial.begin(9600);BT.begin(9600);bootAt=millis();
-  report(F("Ready. Send ? for menu. PIR warming up."));
+  report(USE_SONAR?F("Ready. Send ? for menu. SONAR mode."):F("Ready. Send ? for menu. PIR warming up."));
 }
 void loop(){
   // Bounded reads keep playback responsive; UART output can briefly block.
   for(uint8_t i=0;i<8&&BT.available();++i)command(char(BT.read()));
   for(uint8_t i=0;i<8&&Serial.available();++i)command(char(Serial.read()));
   uint32_t now=millis();tickMusic(now);
-  bool high=digitalRead(PIR)==HIGH;
+  bool high=readMotion(now);
   if(motionTrigger(autoMode,now-bootAt>=WARMUP_MS,high,previousMotion,playing,motionSeen,now,lastMotion,COOLDOWN_MS)){
     motionSeen=true;lastMotion=now;startSong(selected);
   }

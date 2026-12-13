@@ -2,9 +2,9 @@
 
 **A phone-controlled musical light and walk-by chime system by [Tech-World LLC](https://tech-worldllc.com).**
 
-Version **2.0.0** restores the original HC-05 Arduino experiment as an educational embedded system with selectable songs, mathematical tone generation, PWM lighting and motion activation.
+Version **2.0.1** restores the original HC-05 Arduino experiment as an educational embedded system with selectable songs, mathematical tone generation, PWM lighting and motion activation.
 
-> Reference firmware, not yet validated on original hardware. The exact original sensor, pinout and fifth melody are not known.
+> Reference firmware, not yet validated on original hardware. The original sensor for this combined controller, pinout and fifth melody are not known. The companion historical music-box sketch confirms an ultrasonic proximity implementation.
 
 ## Features
 
@@ -12,7 +12,7 @@ Version **2.0.0** restores the original HC-05 Arduino experiment as an education
 - Five built-in simplified traditional melodies: O Christmas Tree, We Wish You a Merry Christmas, Ode to Joy, Joy to the World and Jingle Bells (provisional fifth title).
 - Frequency calculated mathematically from each note; no audio recordings, SD card or MP3 player required.
 - LED pulse and decay synchronized to each note using PWM.
-- Motion-triggered playback with sensor warm-up, edge detection and cooldown.
+- Motion-triggered playback with sensor warm-up, edge detection and cooldown; optional ultrasonic proximity mode.
 - Immediate manual song override; stop and hold in manual mode until motion is reenabled.
 - Nonblocking playback state machine and retained original LED/menu commands.
 
@@ -52,6 +52,10 @@ Selecting a melody interrupts the current song immediately and updates the song 
 
 Use the exact HC-05 breakout and PIR module specifications for power. A regulated breakout supply is not the same as its 3.3 V UART logic. **Never drive a low-impedance 4 Ω or 8 Ω speaker directly from an Arduino GPIO.** Use a suitable powered audio amplifier and correctly rated speaker, with attenuation/coupling according to the amplifier datasheet. Do not ground a bridged amplifier output. External lights require an appropriately rated driver and power supply. Low-voltage only.
 
+## Original-style ultrasonic option
+
+The [original lighthouse music-box sketch](https://github.com/jaredfutch/Music-Box-with-Arduino/blob/main/Let_Your_Light_Shine.ino) used a trigger/echo distance sensor, a speaker and LED, with a 20 cm threshold and microsecond half-period tone generation. This version can recreate the proximity behavior: set `USE_SONAR = true` in the canonical sketch, connect a compatible 5 V ultrasonic sensor TRIG to D6 and ECHO to D7 on the 5 V Uno/classic Nano, and follow its power specifications. Sonar enters the near state at approximately 20 cm, leaves beyond 25 cm, and polls every 100 ms; a missing echo does not trigger a song. The original companion repository is preserved unchanged. The new pinout avoids conflicts with the HC-05, speaker and PWM LED.
+
 ## Install
 
 Install Arduino AVR Boards in Arduino IDE. Open [controlwithphone/controlwithphone.ino](controlwithphone/controlwithphone.ino), choose Uno or the appropriate classic Nano variant and upload. No external Arduino libraries are needed beyond the AVR core's SoftwareSerial. Use USB Serial Monitor at 9600 to test without Bluetooth. HC-05 UART must be configured for 9600 or the firmware adjusted to match it. Change default pairing credentials if supported and restrict physical access; no application-layer authentication is implemented.
@@ -67,4 +71,4 @@ The original root sketch is retained as a historical example. The folder above i
 
 Host test command: `g++ -std=c++11 tests/logic_test.cpp -o /tmp/motion-lights-test && /tmp/motion-lights-test`.
 
-The arrangements are simplified recreations, not recovered original compositions/firmware. Physical AVR compilation, audible melody verification and HC-05/PIR/speaker tests remain necessary before treating this as operational.
+The arrangements are simplified recreations, not recovered original compositions/firmware. Physical AVR compilation, audible melody verification and HC-05/PIR/sonar/speaker tests remain necessary before treating this as operational.
